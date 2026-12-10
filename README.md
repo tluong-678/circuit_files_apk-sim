@@ -1,3 +1,6 @@
+sorry, this is Vietnamese language
+APK created in wflow
+
 # LogicCraft Android
 
 Ứng dụng mô phỏng mạch logic kéo thả (WebView đóng gói từ `app/src/main/assets/index.html`).
