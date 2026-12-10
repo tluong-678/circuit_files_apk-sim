@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LogicCraft — Kéo Thả Mạch Logic</title>
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-panel: #131c31;
+      --bg-card: #1b2640;
+      --bg-hover: #243356;
+      --border: #2a3a5c;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --high: #22c55e;
+      --high-glow: rgba(34, 197, 94, 0.45);
+      --low: #475569;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top Toolbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #22c55e);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .toolbar-controls::-webkit-scrollbar { display: none; }
+
+    select, button {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button:hover, select:hover {
+      background: var(--bg-hover);
+      border-color: #3b5280;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      color: #fff;
+    }
+    button.primary:hover {
+      background: #0369a1;
+    }
+
+    button.active-toggle {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--high);
+      color: #86efac;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    button.danger:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Main Workspace Area */
+    .workspace-wrap {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Component Palette */
+    .palette {
+      width: 184px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      z-index: 15;
+      flex-shrink: 0;
+    }
+
+    .palette-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .palette-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: grab;
+      touch-action: none;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+    }
+
+    .palette-item:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .palette-item:active {
+      cursor: grabbing;
+      transform: scale(0.96);
+    }
+
+    .palette-item svg {
+      width: 34px;
+      height: 22px;
+      pointer-events: none;
+    }
+
+    .palette-item span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      pointer-events: none;
+    }
+
+    /* Canvas Stage */
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(#1e293b 1.3px, transparent 1.3px);
+      background-size: 20px 20px;
+      touch-action: none;
+    }
+
+    #wire-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #node-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Wire styling */
+    .wire-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 18px;
+      cursor: pointer;
+      pointer-events: stroke;
+    }
+
+    .wire-path {
+      fill: none;
+      stroke: var(--low);
+      stroke-width: 3.5px;
+      stroke-linecap: round;
+      transition: stroke 0.12s;
+      pointer-events: none;
+    }
+
+    .wire-path.high {
+      stroke: var(--high);
+      filter: drop-shadow(0 0 5px var(--high-glow));
+    }
+
+    .wire-path.selected {
+      stroke: var(--accent);
+      stroke-width: 4.5px;
+      stroke-dasharray: 6 4;
+    }
+
+    .wire-preview {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3px;
+      stroke-dasharray: 5 4;
+      pointer-events: none;
+    }
+
+    /* Circuit Nodes */
+    .node {
+      position: absolute;
+      min-width: 96px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      gap: 8px;
+      cursor: grab;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .node:active {
+      cursor: grabbing;
+    }
+
+    .node.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3), 0 10px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .node-pins-left, .node-pins-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    .node-pins-left { margin-left: -18px; }
+    .node-pins-right { margin-right: -18px; }
+
+    .pin {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2.5px solid #64748b;
+      cursor: crosshair;
+      touch-action: none;
+      transition: transform 0.12s, border-color 0.12s, background 0.12s;
+      position: relative;
+    }
+
+    .pin::after {
+      content: '';
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+    }
+
+    .pin:hover, .pin.snap-target {
+      transform: scale(1.28);
+      border-color: var(--accent);
+    }
+
+    .pin.high {
+      background: var(--high);
+      border-color: #bbf7d0;
+      box-shadow: 0 0 8px var(--high-glow);
+    }
+
+    .node-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex: 1;
+      pointer-events: none;
+    }
+
+    .node-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .node-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .input-toggle-btn {
+      pointer-events: auto;
+      width: 38px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1.5px solid #475569;
+      background: #0f172a;
+      color: #94a3b8;
+      font-weight: 800;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .input-toggle-btn.on {
+      background: var(--high);
+      border-color: #bbf7d0;
+      color: #052e16;
+      box-shadow: 0 0 12px var(--high-glow);
+    }
+
+    .led-bulb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #475569;
+      transition: all 0.15s;
+    }
+
+    .led-bulb.on {
+      background: #22c55e;
+      border-color: #dcfce7;
+      box-shadow: 0 0 18px #22c55e, inset 0 0 6px #ffffff;
+    }
+
+    /* Ghost drag preview from palette */
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      background: rgba(27, 38, 64, 0.92);
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-main);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Floating hint pill */
+    .hint-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Modal for Truth Table */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+    }
+
+    table.truth-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: center;
+    }
+    table.truth-table th, table.truth-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+    }
+    table.truth-table th {
+      background: var(--bg-card);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    table.truth-table td.val-1 {
+      color: #86efac;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Responsive: move palette to bottom dock */
+    @media (max-width: 700px) {
+      .workspace-wrap {
+        flex-direction: column-reverse;
+      }
+      .palette {
+        width: 100%;
+        height: auto;
+        max-height: 112px;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .palette-section {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .palette-section-title {
+        display: none;
+      }
+      .palette-grid {
+        display: flex;
+        flex-direction: row;
+        gap: 6px;
+      }
+      .palette-item {
+        min-width: 64px;
+        padding: 6px 8px;
+      }
+      .hint-pill {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">LC</div>
+        <span>LogicCraft</span>
+      </div>
+      <div class="toolbar-controls">
+        <select id="preset-select" title="Chọn mạch mẫu">
+          <option value="half-adder">Mạch mẫu: Half Adder</option>
+          <option value="xor-nand">Mạch mẫu: XOR từ NAND</option>
+          <option value="mux2">Mạch mẫu: MUX 2-1</option>
+          <option value="sr-latch">Mạch mẫu: SR Latch</option>
+          <option value="blank">Bảng trống</option>
+        </select>
+        <button id="btn-truth" class="primary" title="Xem bảng chân trị">Bảng chân trị</button>
+        <button id="btn-clock" class="active-toggle" title="Bật/tắt xung Clock">Clock: Bật</button>
+        <button id="btn-delete" class="danger" disabled title="Xóa phần tử đang chọn">Xóa</button>
+        <button id="btn-clear" title="Xóa toàn bộ mạch">Làm mới</button>
+      </div>
+    </header>
+
+    <div class="workspace-wrap">
+      <aside class="palette" id="palette">
+        <div class="palette-section">
+          <div class="palette-section-title">Nguồn & Hiển thị</div>
+          <div class="palette-grid">
+            <div class="palette-item" data-type="INPUT">
+              <svg viewBox="0 0 36 22"><rect x="3" y="4" width="24" height="14" rx="4" fill="none" stroke="#38bdf8" stroke-width="2"/><circle cx="31" cy="11" r="3" fill="#22c55e"/></svg>
+              <span>INPUT</span>
+            </div>
+            <div class="palette-item" data-type="CLOCK">
+              <svg viewBox="0 0 36 22"><polyline points="3,15 9,15 9,7 17,7 17,15 25,15 25,7 29,7" fill="none" stroke="#f59e0b" stroke-width="2"/><circle cx="32" cy="11" r="3" fill="#f59e0b"/></svg>
+              <span>CLOCK</span>
+            </div>
+            <div class="palette-item" data-type="LED">
+              <svg viewBox="0 0 36 22"><circle cx="5" cy="11" r="3" fill="#94a3b8"/><circle cx="21" cy="11" r="7" fill="rgba(34,197,94,0.25)" stroke="#22c55e" stroke-width="2"/></svg>
+              <span>LED</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-section">
+          <div class="palette-section-title">Cổng Logic</div>
+          <div class="palette-grid">
+            <div class="palette-item" data-type="AND">
+              <svg viewBox="0 0 36 22"><path d="M8,4 L18,4 A7,7 0 0,1 18,18 L8,18 Z" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg>
+              <span>AND</span>
+            </div>
+            <div class="palette-item" data-type="OR">
+              <svg viewBox="0 0 36 22"><path d="M7,4 Q13,11 7,18 Q20,18 28,11 Q20,4 7,4 Z" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg>
+              <span>OR</span>
+            </div>
+            <div class="palette-item" data-type="NOT">
+              <svg viewBox="0 0 36 22"><polygon points="8,4 23,11 8,18" fill="none" stroke="#e2e8f0" stroke-width="2"/><circle cx="26" cy="11" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg>
+              <span>NOT</span>
+            </div>
+            <div class="palette-item" data-type="NAND">
+              <svg viewBox="0 0 36 22"><path d="M7,4 L16,4 A7,7 0 0,1 16,18 L7,18 Z" fill="none" stroke="#e2e8f0" stroke-width="2"/><circle cx="26" cy="11" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg>
+              <span>NAND</span>
+            </div>
+            <div class="palette-item" data-type="NOR">
+              <svg viewBox="0 0 36 22"><path d="M6,4 Q12,11 6,18 Q18,18 25,11 Q18,4 6,4 Z" fill="none" stroke="#e2e8f0" stroke-width="2"/><circle cx="28" cy="11" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg>
+              <span>NOR</span>
+            </div>
+            <div class="palette-item" data-type="XOR">
+              <svg viewBox="0 0 36 22"><path d="M5,4 Q11,11 5,18" fill="none" stroke="#e2e8f0" stroke-width="2"/><path d="M9,4 Q15,11 9,18 Q21,18 29,11 Q21,4 9,4 Z" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg>
+              <span>XOR</span>
+            </div>
+            <div class="palette-item" data-type="XNOR">
+              <svg viewBox="0 0 36 22"><path d="M4,4 Q10,11 4,18" fill="none" stroke="#e2e8f0" stroke-width="2"/><path d="M8,4 Q14,11 8,18 Q19,18 25,11 Q19,4 8,4 Z" fill="none" stroke="#e2e8f0" stroke-width="2"/><circle cx="28" cy="11" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg>
+              <span>XNOR</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="stage" id="stage">
+        <svg id="wire-layer">
+          <g id="wires-group"></g>
+          <path id="wire-preview" class="wire-preview" d="" style="display:none;"></path>
+        </svg>
+        <div id="node-layer"></div>
+        <div class="hint-pill">Kéo cổng từ thanh công cụ vào bảng • Kéo từ chân tròn để nối dây • Chạm nút 0/1 để đổi tín hiệu</div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="truth-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Bảng chân trị (Truth Table)</span>
+        <button id="btn-close-modal">Đóng</button>
+      </div>
+      <div class="modal-body" id="truth-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const GATE_DEFS = {
+        INPUT: { inputs: 0, outputs: 1, label: 'INPUT' },
+        CLOCK: { inputs: 0, outputs: 1, label: 'CLOCK' },
+        LED:   { inputs: 1, outputs: 0, label: 'LED' },
+        NOT:   { inputs: 1, outputs: 1, label: 'NOT' },
+        AND:   { inputs: 2, outputs: 1, label: 'AND' },
+        OR:    { inputs: 2, outputs: 1, label: 'OR' },
+        NAND:  { inputs: 2, outputs: 1, label: 'NAND' },
+        NOR:   { inputs: 2, outputs: 1, label: 'NOR' },
+        XOR:   { inputs: 2, outputs: 1, label: 'XOR' },
+        XNOR:  { inputs: 2, outputs: 1, label: 'XNOR' }
+      };
+
+      const state = {
+        nodes: [],
+        wires: [],
+        nextId: 1,
+        selectedNodeId: null,
+        selectedWireId: null,
+        clockRunning: true,
+        clockVal: 0
+      };
+
+      const stage = document.getElementById('stage');
+      const nodeLayer = document.getElementById('node-layer');
+      const wiresGroup = document.getElementById('wires-group');
+      const wirePreview = document.getElementById('wire-preview');
+      const btnDelete = document.getElementById('btn-delete');
+      const btnClock = document.getElementById('btn-clock');
+      const presetSelect = document.getElementById('preset-select');
+      const truthModal = document.getElementById('truth-modal');
+      const truthBody = document.getElementById('truth-body');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+      }
+
+      function snap(val) {
+        return Math.round(val / 20) * 20;
+      }
+
+      function evalGate(type, ins) {
+        const a = ins[0] ? 1 : 0;
+        const b = ins[1] ? 1 : 0;
+        switch (type) {
+          case 'NOT':  return a ? 0 : 1;
+          case 'AND':  return (a & b) ? 1 : 0;
+          case 'OR':   return (a | b) ? 1 : 0;
+          case 'NAND': return (a & b) ? 0 : 1;
+          case 'NOR':  return (a | b) ? 0 : 1;
+          case 'XOR':  return (a ^ b) ? 1 : 0;
+          case 'XNOR': return (a ^ b) ? 0 : 1;
+          default: return 0;
+        }
+      }
+
+      function simulate() {
+        // Initialize inputs/clocks
+        for (const n of state.nodes) {
+          if (n.type === 'INPUT') {
+            n.outValues = [n.value ? 1 : 0];
+          } else if (n.type === 'CLOCK') {
+            n.outValues = [state.clockVal];
+          } else {
+            if (!n.outValues) n.outValues = [0];
+          }
+          n.inValues = new Array(GATE_DEFS[n.type].inputs).fill(0);
+        }
+
+        // Propagate up to N+4 iterations to settle combinational & simple latches
+        const iters = Math.max(6, state.nodes.length + 4);
+        for (let step = 0; step < iters; step++) {
+          let changed = false;
+          for (const n of state.nodes) {
+            n.inValues.fill(0);
+          }
+          for (const w of state.wires) {
+            const src = state.nodes.find(n => n.id === w.fromNode);
+            const dst = state.nodes.find(n => n.id === w.toNode);
+            if (src && dst) {
+              const val = src.outValues[w.fromPin] ? 1 : 0;
+              if (val) dst.inValues[w.toPin] = 1;
+            }
+          }
+          for (const n of state.nodes) {
+            if (n.type === 'INPUT' || n.type === 'CLOCK') continue;
+            if (n.type === 'LED') {
+              const nextLed = n.inValues[0] ? 1 : 0;
+              if (n.value !== nextLed) {
+                n.value = nextLed;
+                changed = true;
+              }
+            } else {
+              const out = evalGate(n.type, n.inValues);
+              if (n.outValues[0] !== out) {
+                n.outValues[0] = out;
+                changed = true;
+              }
+            }
+          }
+          if (!changed) break;
+        }
+        updateVisualSignals();
+      }
+
+      function createNode(type, x, y, customLabel = null, initVal = 0) {
+        const id = 'n' + (state.nextId++);
+        const def = GATE_DEFS[type];
+        let label = customLabel;
+        if (!label) {
+          if (type === 'INPUT') {
+            const count = state.nodes.filter(n => n.type === 'INPUT').length;
+            label = String.fromCharCode(65 + (count % 26));
+          } else if (type === 'LED') {
+            const count = state.nodes.filter(n => n.type === 'LED').length;
+            label = 'OUT ' + (count + 1);
+          } else {
+            label = def.label;
+          }
+        }
+        const node = {
+          id,
+          type,
+          x: snap(x),
+          y: snap(y),
+          label,
+          value: initVal,
+          inValues: new Array(def.inputs).fill(0),
+          outValues: new Array(def.outputs).fill(initVal)
+        };
+        state.nodes.push(node);
+        return node;
+      }
+
+      function addWire(fromNode, fromPin, toNode, toPin) {
+        if (fromNode === toNode) return false;
+        // One wire per input pin
+        state.wires = state.wires.filter(w => !(w.toNode === toNode && w.toPin === toPin));
+        state.wires.push({
+          id: 'w' + (state.nextId++),
+          fromNode,
+          fromPin,
+          toNode,
+          toPin
+        });
+        return true;
+      }
+
+      function getPinCenter(nodeId, kind, index) {
+        const el = nodeLayer.querySelector(`.pin[data-node="${nodeId}"][data-kind="${kind}"][data-index="${index}"]`);
+        if (!el) return { x: 0, y: 0 };
+        const sRect = stage.getBoundingClientRect();
+        const pRect = el.getBoundingClientRect();
+        return {
+          x: pRect.left - sRect.left + pRect.width / 2,
+          y: pRect.top - sRect.top + pRect.height / 2
+        };
+      }
+
+      function bezierPath(x1, y1, x2, y2) {
+        const dx = Math.max(40, Math.abs(x2 - x1) * 0.55);
+        return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      }
+
+      function renderAll() {
+        nodeLayer.innerHTML = '';
+        for (const n of state.nodes) {
+          const def = GATE_DEFS[n.type];
+          const el = document.createElement('div');
+          el.className = 'node' + (state.selectedNodeId === n.id ? ' selected' : '');
+          el.dataset.id = n.id;
+          el.style.left = n.x + 'px';
+          el.style.top = n.y + 'px';
+
+          // Left pins (inputs)
+          const leftPins = document.createElement('div');
+          leftPins.className = 'node-pins-left';
+          for (let i = 0; i < def.inputs; i++) {
+            const p = document.createElement('div');
+            p.className = 'pin';
+            p.dataset.node = n.id;
+            p.dataset.kind = 'in';
+            p.dataset.index = i;
+            leftPins.appendChild(p);
+          }
+
+          // Center body
+          const body = document.createElement('div');
+          body.className = 'node-body';
+          const title = document.createElement('div');
+          title.className = 'node-title';
+          title.textContent = n.label;
+          body.appendChild(title);
+
+          if (n.type === 'INPUT') {
+            const btn = document.createElement('button');
+            btn.className = 'input-toggle-btn' + (n.value ? ' on' : '');
+            btn.textContent = n.value ? '1' : '0';
+            btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              n.value = n.value ? 0 : 1;
+              simulate();
+            });
+            body.appendChild(btn);
+          } else if (n.type === 'CLOCK') {
+            const sub = document.createElement('div');
+            sub.className = 'node-sub';
+            sub.textContent = '1 Hz';
+            body.appendChild(sub);
+          } else if (n.type === 'LED') {
+            const bulb = document.createElement('div');
+            bulb.className = 'led-bulb' + (n.value ? ' on' : '');
+            body.appendChild(bulb);
+          } else {
+            const sub = document.createElement('div');
+            sub.className = 'node-sub';
+            sub.textContent = n.type === 'NOT' ? '1-in' : '2-in';
+            body.appendChild(sub);
+          }
+
+          // Right pins (outputs)
+          const rightPins = document.createElement('div');
+          rightPins.className = 'node-pins-right';
+          for (let i = 0; i < def.outputs; i++) {
+            const p = document.createElement('div');
+            p.className = 'pin';
+            p.dataset.node = n.id;
+            p.dataset.kind = 'out';
+            p.dataset.index = i;
+            rightPins.appendChild(p);
+          }
+
+          if (def.inputs > 0) el.appendChild(leftPins);
+          el.appendChild(body);
+          if (def.outputs > 0) el.appendChild(rightPins);
+
+          nodeLayer.appendChild(el);
+        }
+
+        renderWires();
+        updateVisualSignals();
+        updateDeleteButton();
+      }
+
+      function renderWires() {
+        wiresGroup.innerHTML = '';
+        for (const w of state.wires) {
+          const p1 = getPinCenter(w.fromNode, 'out', w.fromPin);
+          const p2 = getPinCenter(w.toNode, 'in', w.toPin);
+          const d = bezierPath(p1.x, p1.y, p2.x, p2.y);
+
+          const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          hit.setAttribute('d', d);
+          hit.setAttribute('class', 'wire-hit');
+          hit.dataset.wireId = w.id;
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('class', 'wire-path' + (state.selectedWireId === w.id ? ' selected' : ''));
+          path.dataset.wireId = w.id;
+
+          hit.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            state.selectedWireId = w.id;
+            state.selectedNodeId = null;
+            renderAll();
+          });
+
+          wiresGroup.appendChild(path);
+          wiresGroup.appendChild(hit);
+        }
+      }
+
+      function updateVisualSignals() {
+        for (const n of state.nodes) {
+          const el = nodeLayer.querySelector(`.node[data-id="${n.id}"]`);
+          if (!el) continue;
+          if (n.type === 'INPUT') {
+            const btn = el.querySelector('.input-toggle-btn');
+            if (btn) {
+              btn.classList.toggle('on', !!n.value);
+              btn.textContent = n.value ? '1' : '0';
+            }
+          } else if (n.type === 'LED') {
+            const bulb = el.querySelector('.led-bulb');
+            if (bulb) bulb.classList.toggle('on', !!n.value);
+          }
+
+          el.querySelectorAll('.pin').forEach(pinEl => {
+            const kind = pinEl.dataset.kind;
+            const idx = Number(pinEl.dataset.index);
+            const val = kind === 'out' ? n.outValues[idx] : n.inValues[idx];
+            pinEl.classList.toggle('high', !!val);
+          });
+        }
+
+        wiresGroup.querySelectorAll('.wire-path').forEach(pathEl => {
+          const w = state.wires.find(item => item.id === pathEl.dataset.wireId);
+          if (!w) return;
+          const src = state.nodes.find(n => n.id === w.fromNode);
+          const isHigh = src && src.outValues[w.fromPin];
+          pathEl.classList.toggle('high', !!isHigh);
+        });
+      }
+
+      function updateDeleteButton() {
+        btnDelete.disabled = !(state.selectedNodeId || state.selectedWireId);
+      }
+
+      function deleteSelected() {
+        if (state.selectedNodeId) {
+          const id = state.selectedNodeId;
+          state.nodes = state.nodes.filter(n => n.id !== id);
+          state.wires = state.wires.filter(w => w.fromNode !== id && w.toNode !== id);
+          state.selectedNodeId = null;
+        } else if (state.selectedWireId) {
+          state.wires = state.wires.filter(w => w.id !== state.selectedWireId);
+          state.selectedWireId = null;
+        }
+        simulate();
+        renderAll();
+      }
+
+      // Unified Pointer Interaction (Palette Drag, Node Move, Wire Drag)
+      let interaction = null;
+
+      document.getElementById('palette').addEventListener('pointerdown', (e) => {
+        const item = e.target.closest('.palette-item');
+        if (!item) return;
+        e.preventDefault();
+        const type = item.dataset.type;
+        const ghost = document.createElement('div');
+        ghost.className = 'drag-ghost';
+        ghost.textContent = type;
+        ghost.style.left = e.clientX + 'px';
+        ghost.style.top = e.clientY + 'px';
+        document.body.appendChild(ghost);
+
+        interaction = { mode: 'palette', type, ghost };
+      });
+
+      stage.addEventListener('pointerdown', (e) => {
+        const pinEl = e.target.closest('.pin');
+        if (pinEl) {
+          e.stopPropagation();
+          const nodeId = pinEl.dataset.node;
+          const kind = pinEl.dataset.kind;
+          const index = Number(pinEl.dataset.index);
+
+          // If user clicks an input pin that already has a wire, allow rewiring from its source or start from out
+          if (kind === 'out') {
+            const start = getPinCenter(nodeId, 'out', index);
+            wirePreview.style.display = 'block';
+            wirePreview.setAttribute('d', bezierPath(start.x, start.y, start.x, start.y));
+            interaction = { mode: 'wire', fromNode: nodeId, fromPin: index, start };
+          } else {
+            // Dragging from input pin: if wired, detach and re-drag, else show hint
+            const existing = state.wires.find(w => w.toNode === nodeId && w.toPin === index);
+            if (existing) {
+              state.wires = state.wires.filter(w => w.id !== existing.id);
+              const start = getPinCenter(existing.fromNode, 'out', existing.fromPin);
+              wirePreview.style.display = 'block';
+              const sRect = stage.getBoundingClientRect();
+              wirePreview.setAttribute('d', bezierPath(start.x, start.y, e.clientX - sRect.left, e.clientY - sRect.top));
+              interaction = { mode: 'wire', fromNode: existing.fromNode, fromPin: existing.fromPin, start };
+              simulate();
+              renderWires();
+            } else {
+              showToast('Hãy kéo từ chân đầu ra (bên phải) sang đầu vào');
+            }
+          }
+          return;
+        }
+
+        const nodeEl = e.target.closest('.node');
+        if (nodeEl) {
+          const id = nodeEl.dataset.id;
+          const node = state.nodes.find(n => n.id === id);
+          state.selectedNodeId = id;
+          state.selectedWireId = null;
+          renderAll();
+          const freshEl = nodeLayer.querySelector(`.node[data-id="${id}"]`);
+          interaction = {
+            mode: 'move',
+            node,
+            el: freshEl,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: node.x,
+            origY: node.y
+          };
+          return;
+        }
+
+        // Clicked empty canvas
+        if (state.selectedNodeId || state.selectedWireId) {
+          state.selectedNodeId = null;
+          state.selectedWireId = null;
+          renderAll();
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!interaction) return;
+        if (interaction.mode === 'palette') {
+          interaction.ghost.style.left = e.clientX + 'px';
+          interaction.ghost.style.top = e.clientY + 'px';
+        } else if (interaction.mode === 'move') {
+          const dx = e.clientX - interaction.startX;
+          const dy = e.clientY - interaction.startY;
+          const sRect = stage.getBoundingClientRect();
+          const maxX = Math.max(20, sRect.width - 110);
+          const maxY = Math.max(20, sRect.height - 64);
+          interaction.node.x = Math.min(maxX, Math.max(12, snap(interaction.origX + dx)));
+          interaction.node.y = Math.min(maxY, Math.max(12, snap(interaction.origY + dy)));
+          if (interaction.el) {
+            interaction.el.style.left = interaction.node.x + 'px';
+            interaction.el.style.top = interaction.node.y + 'px';
+          }
+          renderWires();
+          updateVisualSignals();
+        } else if (interaction.mode === 'wire') {
+          const sRect = stage.getBoundingClientRect();
+          const mx = e.clientX - sRect.left;
+          const my = e.clientY - sRect.top;
+          wirePreview.setAttribute('d', bezierPath(interaction.start.x, interaction.start.y, mx, my));
+
+          document.querySelectorAll('.pin.snap-target').forEach(p => p.classList.remove('snap-target'));
+          const target = document.elementFromPoint(e.clientX, e.clientY);
+          const pin = target && target.closest ? target.closest('.pin[data-kind="in"]') : null;
+          if (pin && pin.dataset.node !== interaction.fromNode) {
+            pin.classList.add('snap-target');
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!interaction) return;
+        if (interaction.mode === 'palette') {
+          const sRect = stage.getBoundingClientRect();
+          if (
+            e.clientX >= sRect.left && e.clientX <= sRect.right &&
+            e.clientY >= sRect.top && e.clientY <= sRect.bottom
+          ) {
+            const x = Math.max(16, e.clientX - sRect.left - 48);
+            const y = Math.max(16, e.clientY - sRect.top - 24);
+            const node = createNode(interaction.type, x, y);
+            state.selectedNodeId = node.id;
+            state.selectedWireId = null;
+            simulate();
+            renderAll();
+          }
+          interaction.ghost.remove();
+        } else if (interaction.mode === 'wire') {
+          wirePreview.style.display = 'none';
+          document.querySelectorAll('.pin.snap-target').forEach(p => p.classList.remove('snap-target'));
+          const target = document.elementFromPoint(e.clientX, e.clientY);
+          const pin = target && target.closest ? target.closest('.pin[data-kind="in"]') : null;
+          if (pin && pin.dataset.node !== interaction.fromNode) {
+            addWire(interaction.fromNode, interaction.fromPin, pin.dataset.node, Number(pin.dataset.index));
+            simulate();
+            renderAll();
+          }
+        }
+        interaction = null;
+      });
+
+      // Keyboard delete
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          if (state.selectedNodeId || state.selectedWireId) {
+            deleteSelected();
+          }
+        }
+      });
+
+      // Presets
+      function loadPreset(name) {
+        state.nodes = [];
+        state.wires = [];
+        state.nextId = 1;
+        state.selectedNodeId = null;
+        state.selectedWireId = null;
+
+        if (name === 'half-adder') {
+          const a = createNode('INPUT', 40, 60, 'A', 1);
+          const b = createNode('INPUT', 40, 180, 'B', 0);
+          const xorG = createNode('XOR', 220, 60);
+          const andG = createNode('AND', 220, 180);
+          const sumLed = createNode('LED', 400, 60, 'SUM');
+          const carryLed = createNode('LED', 400, 180, 'CARRY');
+          addWire(a.id, 0, xorG.id, 0);
+          addWire(b.id, 0, xorG.id, 1);
+          addWire(a.id, 0, andG.id, 0);
+          addWire(b.id, 0, andG.id, 1);
+          addWire(xorG.id, 0, sumLed.id, 0);
+          addWire(andG.id, 0, carryLed.id, 0);
+        } else if (name === 'xor-nand') {
+          const a = createNode('INPUT', 30, 60, 'A', 1);
+          const b = createNode('INPUT', 30, 200, 'B', 0);
+          const n1 = createNode('NAND', 160, 130);
+          const n2 = createNode('NAND', 300, 60);
+          const n3 = createNode('NAND', 300, 200);
+          const n4 = createNode('NAND', 440, 130);
+          const led = createNode('LED', 580, 130, 'A XOR B');
+          addWire(a.id, 0, n1.id, 0);
+          addWire(b.id, 0, n1.id, 1);
+          addWire(a.id, 0, n2.id, 0);
+          addWire(n1.id, 0, n2.id, 1);
+          addWire(n1.id, 0, n3.id, 0);
+          addWire(b.id, 0, n3.id, 1);
+          addWire(n2.id, 0, n4.id, 0);
+          addWire(n3.id, 0, n4.id, 1);
+          addWire(n4.id, 0, led.id, 0);
+        } else if (name === 'mux2') {
+          const d0 = createNode('INPUT', 40, 40, 'D0', 1);
+          const d1 = createNode('INPUT', 40, 140, 'D1', 0);
+          const sel = createNode('INPUT', 40, 240, 'SEL', 0);
+          const notSel = createNode('NOT', 180, 240);
+          const and0 = createNode('AND', 300, 60);
+          const and1 = createNode('AND', 300, 180);
+          const orOut = createNode('OR', 440, 120);
+          const led = createNode('LED', 580, 120, 'Y');
+          addWire(sel.id, 0, notSel.id, 0);
+          addWire(d0.id, 0, and0.id, 0);
+          addWire(notSel.id, 0, and0.id, 1);
+          addWire(d1.id, 0, and1.id, 0);
+          addWire(sel.id, 0, and1.id, 1);
+          addWire(and0.id, 0, orOut.id, 0);
+          addWire(and1.id, 0, orOut.id, 1);
+          addWire(orOut.id, 0, led.id, 0);
+        } else if (name === 'sr-latch') {
+          const s = createNode('INPUT', 40, 60, 'S', 0);
+          const r = createNode('INPUT', 40, 200, 'R', 0);
+          const nor1 = createNode('NOR', 220, 60);
+          const nor2 = createNode('NOR', 220, 200);
+          const q = createNode('LED', 400, 60, 'Q');
+          const qn = createNode('LED', 400, 200, 'Q̅');
+          addWire(s.id, 0, nor1.id, 0);
+          addWire(nor2.id, 0, nor1.id, 1);
+          addWire(nor1.id, 0, nor2.id, 0);
+          addWire(r.id, 0, nor2.id, 1);
+          addWire(nor1.id, 0, q.id, 0);
+          addWire(nor2.id, 0, qn.id, 0);
+        }
+
+        simulate();
+        renderAll();
+      }
+
+      // Truth Table Builder
+      function openTruthTable() {
+        const inputs = state.nodes.filter(n => n.type === 'INPUT');
+        const leds = state.nodes.filter(n => n.type === 'LED');
+        if (inputs.length === 0 || leds.length === 0) {
+          truthBody.innerHTML = '<p style="color:#94a3b8;margin:0;">Cần ít nhất 1 cổng <b>INPUT</b> và 1 đèn <b>LED</b> trên bảng để tạo bảng chân trị.</p>';
+          truthModal.classList.add('open');
+          return;
+        }
+        if (inputs.length > 5) {
+          truthBody.innerHTML = '<p style="color:#94a3b8;margin:0;">Bảng chân trị hỗ trợ tối đa 5 đầu vào INPUT (32 hàng).</p>';
+          truthModal.classList.add('open');
+          return;
+        }
+
+        const savedVals = inputs.map(n => n.value);
+        const rows = 1 << inputs.length;
+        let html = '<table class="truth-table"><thead><tr>';
+        inputs.forEach(n => { html += `<th>${n.label}</th>`; });
+        leds.forEach(n => { html += `<th>${n.label}</th>`; });
+        html += '</tr></thead><tbody>';
+
+        for (let mask = 0; mask < rows; mask++) {
+          html += '<tr>';
+          inputs.forEach((n, idx) => {
+            const bit = (mask >> (inputs.length - 1 - idx)) & 1;
+            n.value = bit;
+            html += `<td class="${bit ? 'val-1' : ''}">${bit}</td>`;
+          });
+          simulate();
+          leds.forEach(n => {
+            const out = n.value ? 1 : 0;
+            html += `<td class="${out ? 'val-1' : ''}">${out}</td>`;
+          });
+          html += '</tr>';
+        }
+        html += '</tbody></table>';
+
+        // Restore original input states
+        inputs.forEach((n, idx) => { n.value = savedVals[idx]; });
+        simulate();
+
+        truthBody.innerHTML = html;
+        truthModal.classList.add('open');
+      }
+
+      // Button events
+      presetSelect.addEventListener('change', (e) => loadPreset(e.target.value));
+      btnDelete.addEventListener('click', deleteSelected);
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        presetSelect.value = 'blank';
+        loadPreset('blank');
+        showToast('Đã làm mới bảng mạch');
+      });
+      document.getElementById('btn-truth').addEventListener('click', openTruthTable);
+      document.getElementById('btn-close-modal').addEventListener('click', () => truthModal.classList.remove('open'));
+      truthModal.addEventListener('click', (e) => {
+        if (e.target === truthModal) truthModal.classList.remove('open');
+      });
+      btnClock.addEventListener('click', () => {
+        state.clockRunning = !state.clockRunning;
+        btnClock.textContent = state.clockRunning ? 'Clock: Bật' : 'Clock: Tắt';
+        btnClock.classList.toggle('active-toggle', state.clockRunning);
+      });
+
+      setInterval(() => {
+        if (!state.clockRunning) return;
+        const hasClock = state.nodes.some(n => n.type === 'CLOCK');
+        if (!hasClock) return;
+        state.clockVal = state.clockVal ? 0 : 1;
+        simulate();
+      }, 600);
+
+      window.addEventListener('resize', () => renderWires());
+
+      // Init with Half Adder
+      loadPreset('half-adder');
+    })();
+  </script>
+</body>
+</html>
